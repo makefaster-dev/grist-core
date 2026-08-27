@@ -259,6 +259,12 @@ export function makeSendAppPage({ server, staticDir, tag, testLogin, baseDomain 
       pagePath: options.path,
       docId: config.assignmentId,
     });
+    if (options.status === 200) {
+      // A short private freshness window lets quick repeat visits reuse the
+      // cached document instead of paying a regeneration round trip, while
+      // still picking up account or deployment changes within seconds.
+      resp.header("Cache-Control", "private, max-age=30");
+    }
     resp.status(options.status).type("html").send(content);
   };
 }
