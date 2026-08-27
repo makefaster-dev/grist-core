@@ -184,7 +184,7 @@ const cssVideoTourThumbnail = styled("div", `
   flex-direction: column;
   justify-content: space-between;
   padding: 36px 32px;
-  background-image: url("img/youtube-screenshot.png");
+  background-image: url("img/youtube-screenshot.webp");
   background-color: rgba(0, 0, 0, 0.4);
   background-blend-mode: multiply;
   background-size: cover;

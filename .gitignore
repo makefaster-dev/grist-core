@@ -109,3 +109,9 @@ xunit.xml
 
 # Installed edition written by the post-install hook (install_edition.sh).
 /grist-edition
+
+# Precompressed static asset siblings (buildtools/precompress_assets.js)
+/static/**/*.br
+/static/**/*.gz
+/bower_components/**/*.br
+/bower_components/**/*.gz

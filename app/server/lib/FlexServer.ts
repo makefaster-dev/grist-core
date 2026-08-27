@@ -87,6 +87,7 @@ import { adaptServerUrl, getOrgUrl, getOriginUrl, getScope, integerParam, isPara
   terminateSocketWithHttpResponse, TEST_HTTPS_OFFSET, trustOrigin } from "app/server/lib/requestUtils";
 import { buildScimRouter } from "app/server/lib/scim";
 import { ISendAppPageOptions, makeGristConfig, makeMessagePage, makeSendAppPage } from "app/server/lib/sendAppPage";
+import { servePrecompressed } from "app/server/lib/serveCompressed";
 import { getDatabaseUrl, listenPromise, timeoutReached } from "app/server/lib/serverUtils";
 import { Sessions } from "app/server/lib/Sessions";
 import * as shutdown from "app/server/lib/shutdown";
@@ -892,14 +893,36 @@ export class FlexServer implements GristServer {
     const staticExtDir = process.env.GRIST_STATIC_EXT_DIR || getAppPathTo(this.appRoot, "static") + "_ext";
     const staticExtApp = fse.existsSync(staticExtDir) ?
       express.static(staticExtDir, serveAnyOrigin) : null;
-    const staticApp = express.static(getAppPathTo(this.appRoot, "static"), serveAnyOrigin);
-    const bowerApp = express.static(getAppPathTo(this.appRoot, "bower_components"), serveAnyOrigin);
+    const staticDir = getAppPathTo(this.appRoot, "static");
+    const bowerDir = getAppPathTo(this.appRoot, "bower_components");
+    // These handlers only ever serve requests carrying the /v/TAG/ version
+    // prefix (see withTag below), so the content at any given URL never
+    // changes and can be cached for a long time without revalidation.
+    // custom.css is the exception: an operator can change it independently of
+    // the version tag, so it keeps the default short-lived caching.
+    const taggedImmutable: serveStatic.ServeStaticOptions = {
+      ...serveAnyOrigin,
+      maxAge: "1y",
+      immutable: true,
+      setHeaders: (res, filepath, stat) => {
+        serveAnyOrigin.setHeaders?.(res, filepath, stat);
+        if (path.basename(filepath).startsWith("custom.css")) {
+          res.setHeader("Cache-Control", "public, max-age=0");
+        }
+      },
+    };
+    const staticApp = express.static(staticDir, taggedImmutable);
+    const bowerApp = express.static(bowerDir, taggedImmutable);
     if (process.env.GRIST_LOCALES_DIR) {
-      const locales = express.static(process.env.GRIST_LOCALES_DIR, serveAnyOrigin);
+      const locales = express.static(process.env.GRIST_LOCALES_DIR, taggedImmutable);
       this.app.use("/locales", this.tagChecker.withTag(locales));
     }
     if (staticExtApp) { this.app.use(this.tagChecker.withTag(staticExtApp)); }
+    // Serve precompressed .br/.gz siblings (written by buildtools/precompress_assets.js)
+    // ahead of the plain static handlers.
+    this.app.use(this.tagChecker.withTag(servePrecompressed(staticDir, taggedImmutable)));
     this.app.use(this.tagChecker.withTag(staticApp));
+    this.app.use(this.tagChecker.withTag(servePrecompressed(bowerDir, taggedImmutable)));
     this.app.use(this.tagChecker.withTag(bowerApp));
   }
 

@@ -1933,7 +1933,7 @@ export const TelemetryContracts: TelemetryContracts = {
   },
 };
 
-type TelemetryContracts = Record<TelemetryEvent, TelemetryEventContract>;
+export type TelemetryContracts = Record<TelemetryEvent, TelemetryEventContract>;
 
 export const TelemetryEvents = StringUnion(
   "apiUsage",
@@ -2024,7 +2024,7 @@ type TelemetryEventCategory =
   "SelfHosted" |
   "MCPServer";
 
-interface TelemetryEventContract {
+export interface TelemetryEventContract {
   description: string;
   minimumTelemetryLevel: Level;
   retentionPeriod: TelemetryRetentionPeriod;

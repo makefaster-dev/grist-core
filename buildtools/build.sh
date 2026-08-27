@@ -64,3 +64,4 @@ webpack --config $WEBPACK_CONFIG $WEBPACK_MODE
 webpack --config buildtools/webpack.check.js $WEBPACK_MODE
 webpack --config buildtools/webpack.api.config.js $WEBPACK_MODE
 cat app/client/*.css app/client/*/*.css > static/bundle.css
+node buildtools/precompress_assets.js static bower_components
