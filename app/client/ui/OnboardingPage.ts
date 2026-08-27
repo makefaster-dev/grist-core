@@ -322,7 +322,7 @@ function buildVideo(_owner: IDisposableOwner, incrementStep: IncrementStep, stat
     cssScreenshot(
       dom.on("click", onPlay),
       dom("div",
-        cssScreenshotImg({ src: "img/youtube-screenshot.png" }),
+        cssScreenshotImg({ src: "img/youtube-screenshot.webp" }),
         cssActionOverlay(
           cssAction(
             cssRoundButton(cssVideoPlayIcon("VideoPlay")),
