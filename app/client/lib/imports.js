@@ -5,6 +5,7 @@
  * the moment, importing can be done from this js file.
  *
  */
+/* global document */
 
 exports.loadAccountPage = () => import("app/client/ui/AccountPage" /* webpackChunkName: "AccountPage" */);
 exports.loadActivationPage = () => import("app/client/ui/ActivationPage" /* webpackChunkName: "ActivationPage" */);

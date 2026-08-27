@@ -87,10 +87,10 @@ import { adaptServerUrl, getOrgUrl, getOriginUrl, getScope, integerParam, isPara
   terminateSocketWithHttpResponse, TEST_HTTPS_OFFSET, trustOrigin } from "app/server/lib/requestUtils";
 import { buildScimRouter } from "app/server/lib/scim";
 import { ISendAppPageOptions, makeGristConfig, makeMessagePage, makeSendAppPage } from "app/server/lib/sendAppPage";
+import { servePrecompressed } from "app/server/lib/serveCompressed";
 import { getDatabaseUrl, listenPromise, timeoutReached } from "app/server/lib/serverUtils";
 import { Sessions } from "app/server/lib/Sessions";
 import * as shutdown from "app/server/lib/shutdown";
-import { servePrecompressed } from "app/server/lib/serveCompressed";
 import { TagChecker } from "app/server/lib/TagChecker";
 import { ITelemetry } from "app/server/lib/Telemetry";
 import { startTestingHooks } from "app/server/lib/TestingHooks";

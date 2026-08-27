@@ -1,7 +1,7 @@
-import * as express from "express";
-import * as fse from "fs-extra";
 import * as path from "path";
 
+import * as express from "express";
+import * as fse from "fs-extra";
 import * as serveStatic from "serve-static";
 
 // Only these types get precompressed siblings (see buildtools/precompress_assets.js).
@@ -30,7 +30,7 @@ export function servePrecompressed(
     if (req.method !== "GET" && req.method !== "HEAD") { return next(); }
     if (!COMPRESSIBLE.test(req.path)) { return next(); }
     const acceptEncoding = String(req.headers["accept-encoding"] || "");
-    const encodings: Array<{ encoding: string, ext: string }> = [];
+    const encodings: { encoding: string, ext: string }[] = [];
     if (/\bbr\b/.test(acceptEncoding)) { encodings.push({ encoding: "br", ext: ".br" }); }
     if (/\bgzip\b/.test(acceptEncoding)) { encodings.push({ encoding: "gzip", ext: ".gz" }); }
     if (encodings.length === 0) { return next(); }

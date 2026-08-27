@@ -11,7 +11,6 @@ import * as DocPagePanelsModule from "app/client/ui/DocPagePanels";
 import * as EmojiPickerModule from "app/client/ui/EmojiPicker";
 import * as UserManagerModule from "app/client/ui/UserManager";
 import * as searchModule from "app/client/ui2018/search";
-
 import * as TelemetryModule from "app/common/Telemetry";
 
 import * as ace from "ace-builds";

@@ -139,4 +139,3 @@ function pagePanelsHome(owner: IDisposableOwner, appModel: AppModel, app: App) {
     app,
   });
 }
-
