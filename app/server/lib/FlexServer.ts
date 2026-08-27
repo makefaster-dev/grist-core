@@ -895,18 +895,34 @@ export class FlexServer implements GristServer {
       express.static(staticExtDir, serveAnyOrigin) : null;
     const staticDir = getAppPathTo(this.appRoot, "static");
     const bowerDir = getAppPathTo(this.appRoot, "bower_components");
-    const staticApp = express.static(staticDir, serveAnyOrigin);
-    const bowerApp = express.static(bowerDir, serveAnyOrigin);
+    // These handlers only ever serve requests carrying the /v/TAG/ version
+    // prefix (see withTag below), so the content at any given URL never
+    // changes and can be cached for a long time without revalidation.
+    // custom.css is the exception: an operator can change it independently of
+    // the version tag, so it keeps the default short-lived caching.
+    const taggedImmutable: serveStatic.ServeStaticOptions = {
+      ...serveAnyOrigin,
+      maxAge: "1y",
+      immutable: true,
+      setHeaders: (res, filepath, stat) => {
+        serveAnyOrigin.setHeaders?.(res, filepath, stat);
+        if (path.basename(filepath).startsWith("custom.css")) {
+          res.setHeader("Cache-Control", "public, max-age=0");
+        }
+      },
+    };
+    const staticApp = express.static(staticDir, taggedImmutable);
+    const bowerApp = express.static(bowerDir, taggedImmutable);
     if (process.env.GRIST_LOCALES_DIR) {
-      const locales = express.static(process.env.GRIST_LOCALES_DIR, serveAnyOrigin);
+      const locales = express.static(process.env.GRIST_LOCALES_DIR, taggedImmutable);
       this.app.use("/locales", this.tagChecker.withTag(locales));
     }
     if (staticExtApp) { this.app.use(this.tagChecker.withTag(staticExtApp)); }
     // Serve precompressed .br/.gz siblings (written by buildtools/precompress_assets.js)
     // ahead of the plain static handlers.
-    this.app.use(this.tagChecker.withTag(servePrecompressed(staticDir)));
+    this.app.use(this.tagChecker.withTag(servePrecompressed(staticDir, taggedImmutable)));
     this.app.use(this.tagChecker.withTag(staticApp));
-    this.app.use(this.tagChecker.withTag(servePrecompressed(bowerDir)));
+    this.app.use(this.tagChecker.withTag(servePrecompressed(bowerDir, taggedImmutable)));
     this.app.use(this.tagChecker.withTag(bowerApp));
   }
 
