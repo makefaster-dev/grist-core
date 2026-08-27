@@ -12,6 +12,8 @@ import * as EmojiPickerModule from "app/client/ui/EmojiPicker";
 import * as UserManagerModule from "app/client/ui/UserManager";
 import * as searchModule from "app/client/ui2018/search";
 
+import * as TelemetryModule from "app/common/Telemetry";
+
 import * as ace from "ace-builds";
 import * as momentTimezone from "moment-timezone";
 import * as plotly from "plotly.js";
@@ -34,5 +36,6 @@ export function loadEmojiPicker(): Promise<typeof EmojiPickerModule>;
 export function loadMomentTimezone(): Promise<MomentTimezone>;
 export function loadPlotly(): Promise<PlotlyType>;
 export function loadSearch(): Promise<typeof searchModule>;
+export function loadTelemetryContracts(): Promise<typeof TelemetryModule>;
 export function loadUserManager(): Promise<typeof UserManagerModule>;
 export function loadViewPane(): Promise<typeof ViewPane>;

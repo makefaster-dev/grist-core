@@ -66,6 +66,9 @@ exports.loadAce = () => import("ace-builds")
     return m.default;
   });
 exports.loadEmojiPicker = () => import("app/client/ui/EmojiPicker" /* webpackChunkName: "emojipicker" */);
+// The telemetry contracts are a large documentation object needed only when an
+// event is actually logged, so they stay out of the entry bundle.
+exports.loadTelemetryContracts = () => import("app/common/Telemetry" /* webpackChunkName: "telemetry" */);
 exports.loadMomentTimezone = () => import("moment-timezone").then(m => m.default);
 exports.loadPlotly = () => import("plotly.js-basic-dist" /* webpackChunkName: "plotly" */);
 exports.loadSearch = () => import("app/client/ui2018/search" /* webpackChunkName: "search" */);
