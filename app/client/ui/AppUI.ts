@@ -1,5 +1,4 @@
-import { buildDocumentBanners, buildHomeBanners } from "app/client/components/Banners";
-import { ViewAsBanner } from "app/client/components/ViewAsBanner";
+import { buildHomeBanners } from "app/client/components/Banners";
 import { domAsync } from "app/client/lib/domAsync";
 import {
   loadAccountPage,
@@ -8,14 +7,12 @@ import {
   loadAuditLogsPage,
   loadBillingPage,
   loadBootPage,
+  loadDocPagePanels,
 } from "app/client/lib/imports";
-import { createSessionObs, isBoolean, isNumber } from "app/client/lib/sessionObs";
 import { AppModel, TopAppModel } from "app/client/models/AppModel";
-import { DocPageModelImpl } from "app/client/models/DocPageModel";
 import { HomeModelImpl } from "app/client/models/HomeModel";
 import { App } from "app/client/ui/App";
 import { AppHeader } from "app/client/ui/AppHeader";
-import { createBottomBarDoc } from "app/client/ui/BottomBar";
 import { createDocMenu } from "app/client/ui/DocMenu";
 import { createForbiddenPage, createNotFoundPage, createOtherErrorPage } from "app/client/ui/errorPages";
 import { createHomeLeftPane } from "app/client/ui/HomeLeftPane";
@@ -23,14 +20,13 @@ import { buildSnackbarDom } from "app/client/ui/NotifyUI";
 import { OAuthFlowUI } from "app/client/ui/OAuthFlow";
 import { OnboardingPage, shouldShowOnboardingPage } from "app/client/ui/OnboardingPage";
 import { pagePanels } from "app/client/ui/PagePanels";
-import { RightPanel } from "app/client/ui/RightPanel";
-import { createTopBarDoc, createTopBarHome } from "app/client/ui/TopBar";
+import { createTopBarHome } from "app/client/ui/TopBar";
 import { WelcomePage } from "app/client/ui/WelcomePage";
 import { testId } from "app/client/ui2018/cssVars";
 import { getPageTitleSuffix } from "app/common/gristUrls";
 import { getGristConfig } from "app/common/urlUtils";
 
-import { Computed, dom, IDisposable, IDisposableOwner, Observable, replaceContent, subscribe } from "grainjs";
+import { dom, IDisposable, IDisposableOwner, Observable, replaceContent, subscribe } from "grainjs";
 
 // When integrating into the old app, we might in theory switch between new-style and old-style
 // content. This function allows disposing the created content by old-style code.
@@ -102,7 +98,10 @@ function createMainPage(appModel: AppModel, appObj: App) {
     } else if (pageType === "boot") {
       return domAsync(loadBootPage().then(m => dom.create(m.BootPage, appModel, appObj)));
     } else {
-      return dom.create(pagePanelsDoc, appModel, appObj);
+      // The doc-page chrome is a sizable UI tree needed only when viewing a
+      // document, so it is loaded dynamically (like GristDoc itself) to keep
+      // it out of the entry bundle.
+      return domAsync(loadDocPagePanels().then(m => dom.create(m.pagePanelsDoc, appModel, appObj)));
     }
   });
 }
@@ -141,60 +140,3 @@ function pagePanelsHome(owner: IDisposableOwner, appModel: AppModel, app: App) {
   });
 }
 
-function pagePanelsDoc(owner: IDisposableOwner, appModel: AppModel, appObj: App) {
-  const pageModel = DocPageModelImpl.create(owner, appObj, appModel);
-  // To simplify manual inspection in the common case, keep the most recently created
-  // DocPageModel available as a global variable.
-  window.gristDocPageModel = pageModel;
-  appObj.pageModel = pageModel;
-
-  const leftPanelOpen = createSessionObs<boolean>(owner, "leftPanelOpen", true, isBoolean);
-  const rightPanelOpen = createSessionObs<boolean>(owner, "rightPanelOpen", false, isBoolean);
-  const leftPanelWidth = createSessionObs<number>(owner, "leftPanelWidth", 240, isNumber);
-  const rightPanelWidth = createSessionObs<number>(owner, "rightPanelWidth", 240, isNumber);
-
-  // The RightPanel component gets created only when an instance of GristDoc is set in pageModel.
-  // use.owner is a feature of grainjs to make the new RightPanel owned by the computed itself:
-  // each time the gristDoc observable changes (and triggers the callback), the previously-created
-  // instance of RightPanel will get disposed.
-  const rightPanel = Computed.create(owner, pageModel.gristDoc, (use, gristDoc) =>
-    gristDoc ? RightPanel.create(use.owner, gristDoc, rightPanelOpen) : null);
-
-  // Set document title to strings like "DocName - Grist"
-  owner.autoDispose(subscribe(pageModel.currentDocTitle, (use, docName) => {
-    // If the document hasn't loaded yet, don't update the title; since the HTML document already has
-    // a title element with the document's name, there's no need for further action.
-    if (!pageModel.currentDoc.get()) { return; }
-
-    document.title = `${docName}${getPageTitleSuffix(getGristConfig())}`;
-  }));
-
-  // Called after either panel is closed, opened, or resized.
-  function onResize() {
-    const gristDoc = pageModel.gristDoc.get();
-    if (gristDoc) { gristDoc.resizeEmitter.emit(); }
-  }
-
-  return pagePanels({
-    leftPanel: {
-      panelWidth: leftPanelWidth,
-      panelOpen: leftPanelOpen,
-      header: dom.create(AppHeader, appModel, pageModel),
-      content: pageModel.createLeftPane(leftPanelOpen),
-    },
-    rightPanel: {
-      panelWidth: rightPanelWidth,
-      panelOpen: rightPanelOpen,
-      header: dom.maybe(rightPanel, panel => panel.header),
-      content: dom.maybe(rightPanel, panel => panel.content),
-    },
-    headerMain: dom.create(createTopBarDoc, appModel, pageModel),
-    contentMain: dom.maybe(pageModel.gristDoc, gristDoc => gristDoc.buildDom()),
-    onResize,
-    testId,
-    contentTop: buildDocumentBanners(pageModel),
-    contentBottom: dom.create(createBottomBarDoc, pageModel, leftPanelOpen, rightPanelOpen),
-    banner: dom.create(ViewAsBanner, pageModel),
-    app: appObj,
-  });
-}

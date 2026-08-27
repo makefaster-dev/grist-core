@@ -13,6 +13,7 @@ exports.loadAuditLogsPage = () => import("app/client/ui/AuditLogsPage" /* webpac
 exports.loadBillingPage = () => import("app/client/ui/BillingPage" /* webpackChunkName: "BillingModule" */);
 exports.loadBootPage = () => import("app/client/ui/BootPage" /* webpackChunkName: "BootPage" */);
 exports.loadAdminPanel = () => import("app/client/ui/AdminPanel" /* webpackChunkName: "AdminPanel" */);
+exports.loadDocPagePanels = () => import("app/client/ui/DocPagePanels" /* webpackChunkName: "DocPagePanels" */);
 exports.loadGristDoc = () => import("app/client/components/GristDoc" /* webpackChunkName: "GristDoc" */);
 // When importing this way, the module is under the "default" member, not sure why (maybe
 // esbuild-loader's doing).
