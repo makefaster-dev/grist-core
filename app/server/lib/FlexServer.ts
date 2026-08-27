@@ -90,6 +90,7 @@ import { ISendAppPageOptions, makeGristConfig, makeMessagePage, makeSendAppPage 
 import { getDatabaseUrl, listenPromise, timeoutReached } from "app/server/lib/serverUtils";
 import { Sessions } from "app/server/lib/Sessions";
 import * as shutdown from "app/server/lib/shutdown";
+import { servePrecompressed } from "app/server/lib/serveCompressed";
 import { TagChecker } from "app/server/lib/TagChecker";
 import { ITelemetry } from "app/server/lib/Telemetry";
 import { startTestingHooks } from "app/server/lib/TestingHooks";
@@ -892,14 +893,20 @@ export class FlexServer implements GristServer {
     const staticExtDir = process.env.GRIST_STATIC_EXT_DIR || getAppPathTo(this.appRoot, "static") + "_ext";
     const staticExtApp = fse.existsSync(staticExtDir) ?
       express.static(staticExtDir, serveAnyOrigin) : null;
-    const staticApp = express.static(getAppPathTo(this.appRoot, "static"), serveAnyOrigin);
-    const bowerApp = express.static(getAppPathTo(this.appRoot, "bower_components"), serveAnyOrigin);
+    const staticDir = getAppPathTo(this.appRoot, "static");
+    const bowerDir = getAppPathTo(this.appRoot, "bower_components");
+    const staticApp = express.static(staticDir, serveAnyOrigin);
+    const bowerApp = express.static(bowerDir, serveAnyOrigin);
     if (process.env.GRIST_LOCALES_DIR) {
       const locales = express.static(process.env.GRIST_LOCALES_DIR, serveAnyOrigin);
       this.app.use("/locales", this.tagChecker.withTag(locales));
     }
     if (staticExtApp) { this.app.use(this.tagChecker.withTag(staticExtApp)); }
+    // Serve precompressed .br/.gz siblings (written by buildtools/precompress_assets.js)
+    // ahead of the plain static handlers.
+    this.app.use(this.tagChecker.withTag(servePrecompressed(staticDir)));
     this.app.use(this.tagChecker.withTag(staticApp));
+    this.app.use(this.tagChecker.withTag(servePrecompressed(bowerDir)));
     this.app.use(this.tagChecker.withTag(bowerApp));
   }
 

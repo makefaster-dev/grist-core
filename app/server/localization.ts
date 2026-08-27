@@ -20,7 +20,7 @@ export function setupLocale(appRoot: string): i18n {
   for (const fileName of readdirSync(localeDir)) {
     const fullPath = path.join(localeDir, fileName);
     const isDirectory = lstatSync(fullPath).isDirectory();
-    if (isDirectory) {
+    if (isDirectory || !fileName.endsWith(".json")) {
       continue;
     }
     const baseName = path.basename(fileName, ".json");
